@@ -1,9 +1,12 @@
+venv/
 .venv/
 __pycache__/
 *.pyc
 .env
 data/raw_pdfs/
 data/processed/
-indices/
-*.log
-.DS_Store
+data/indexes/
+indexes/
+app/data/raw_pdfs/
+eval_reports/
+*.pdf

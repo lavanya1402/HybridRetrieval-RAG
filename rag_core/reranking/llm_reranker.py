@@ -28,8 +28,9 @@ class LLMReranker:
             text = (getattr(d, "text", "") or "").strip()
             blocks.append(f"[P{i}]\n{text[:1200]}")
 
-        passages = "\n\n".join(blocks)
-        prompt = RERANK_PROMPT.format(query=query, passages=passages)
+        passages = "\n\n".join(blocks)        
+        prompt = RERANK_PROMPT.format(query=query, passages=passages, top_k=top_k)
+
         raw = (self.llm(prompt) or "").strip()
 
         ranking = None

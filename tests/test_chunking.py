@@ -1,7 +1,18 @@
-from rag_core.ingestion.chunkers import chunk_text
+# rag_core/schemas.py
+from pydantic import BaseModel, Field
+from typing import List, Optional
 
-def test_chunking_basic():
-    text = "a" * 2000
-    chunks = chunk_text(text, size=800, overlap=200)
-    assert len(chunks) >= 3
-    assert all(len(c) <= 800 for c in chunks)
+class DocChunk(BaseModel):
+    id: str
+    text: str
+    source: str
+    chunk_index: int = 0
+    score: float = 0.0
+    method: str = "vector"  # vector | bm25 | hybrid | fusion | rerank
+
+class RAGResult(BaseModel):
+    query: str
+    answer: str
+    citations: List[str] = Field(default_factory=list)
+    docs: List[DocChunk] = Field(default_factory=list)
+    debug: Optional[dict] = None

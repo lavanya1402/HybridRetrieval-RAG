@@ -8,13 +8,13 @@ import streamlit as st
 from dotenv import load_dotenv
 from openai import OpenAI
 
-# --- 🔥 FIX PYTHON PATH ---
+# --- 🔥 FIX PYTHON PATH (so rag_core imports work when running streamlit) ---
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 # --- UI text ---
-from ui_text import (
+from app.ui_text import (
     APP_TITLE, APP_SUBTITLE, INTRO, SIDEBAR_TITLE,
     UPLOAD_HEADER, UPLOAD_HELP,
     INDEX_HEADER, INDEX_HELP,
@@ -28,8 +28,6 @@ from ui_text import (
 # --- RAG core ---
 from rag_core.config import settings
 from rag_core.pipeline import Pipeline
-
-# ✅ Your structure: rag_core/retrieval/
 from rag_core.retrieval.vector_store import VectorStore
 from rag_core.retrieval.bm25_store import BM25Store
 
@@ -52,11 +50,13 @@ os.makedirs(RAW_DIR, exist_ok=True)
 def list_pdf_paths(folder: str):
     if not os.path.exists(folder):
         return []
-    return sorted([
-        os.path.join(folder, f)
-        for f in os.listdir(folder)
-        if f.lower().endswith(".pdf")
-    ])
+    return sorted(
+        [
+            os.path.join(folder, f)
+            for f in os.listdir(folder)
+            if f.lower().endswith(".pdf")
+        ]
+    )
 
 # -------------------------
 # LLM wrapper
@@ -76,7 +76,7 @@ def build_llm():
         return None, "OPENAI_API_KEY missing. Set it in .env or Streamlit secrets."
 
     client = OpenAI(api_key=api_key)
-    model = getattr(settings, "MODEL", "gpt-4o-mini")
+    model = getattr(settings, "OPENAI_MODEL", "gpt-4o-mini")
     temperature = float(getattr(settings, "OPENAI_TEMPERATURE", 0.2))
 
     def _llm(prompt: str) -> str:
@@ -104,13 +104,13 @@ with st.sidebar:
     st.header(SIDEBAR_TITLE)
     st.json({
         "ENABLE_HYBRID": getattr(settings, "ENABLE_HYBRID", True),
-        "ENABLE_QUERY_EXPA": getattr(settings, "ENABLE_QUERY_EXPA", False),
+        "ENABLE_QUERY_EXPANSION": getattr(settings, "ENABLE_QUERY_EXPANSION", False),
         "ENABLE_RERANK": getattr(settings, "ENABLE_RERANK", False),
-        "ENABLE_SELF_RAG": getattr(settings, "ENABLE_SELF_RAG", False),
+        "ENABLE_SELF_RAG": getattr(settings, "ENABLE_SELF_RAG", True),
         "ENABLE_CRAG": getattr(settings, "ENABLE_CRAG", False),
         "TOP_K": getattr(settings, "TOP_K", 5),
         "ALPHA": getattr(settings, "ALPHA", 0.55),
-        "MODEL": getattr(settings, "MODEL", "gpt-4o-mini"),
+        "OPENAI_MODEL": getattr(settings, "OPENAI_MODEL", "gpt-4o-mini"),
     })
     st.caption(FOOTER_NOTE)
 
@@ -127,7 +127,7 @@ if uploads:
     st.success(UPLOAD_SUCCESS)
 
 # -------------------------
-# Build Index  ✅ (REPLACED BLOCK)
+# Build Index (Vector + BM25)
 # -------------------------
 st.subheader(INDEX_HEADER)
 st.caption(INDEX_HELP)
@@ -140,11 +140,12 @@ if st.button(BUILD_INDEX_BTN):
                 st.error("No PDFs found in data/raw_pdfs. Upload at least one PDF first.")
                 st.stop()
 
-            # ✅ DEBUG: check extraction (tell scanned vs text)
+            # ✅ Debug preview (first 2 pages, no OCR)
             from rag_core.ingestion.pdf_loader import load_pdfs
+
             debug_lines = []
             for p in pdf_paths:
-                txt = load_pdfs(p, ocr=False, max_pages=2)  # first try WITHOUT OCR
+                txt = load_pdfs(p, ocr=False, max_pages=2)
                 preview = (txt[:500] + "..." if len(txt) > 500 else txt)
                 debug_lines.append((os.path.basename(p), len(txt), preview))
 
@@ -153,7 +154,7 @@ if st.button(BUILD_INDEX_BTN):
                     st.markdown(f"**{name}** → extracted chars: `{n_chars}`")
                     st.code(preview if preview else "<<< EMPTY TEXT >>>")
 
-            # ✅ Build stores normally (DIRECT CALL)
+            # ✅ Build stores
             vector_store = VectorStore()
             bm25_store = BM25Store()
 
@@ -207,6 +208,7 @@ if query:
             src = getattr(d, "source", "unknown")
             idx = getattr(d, "chunk_index", getattr(d, "chunk_id", "NA"))
             score = getattr(d, "score", None)
+
             header = f"HYBRID | {src} | chunk {idx}"
             if score is not None:
                 header += f" | score={score:.4f}"
