@@ -113,7 +113,7 @@ Upload policy PDFs in the app, build the index, then ask questions. `ALPHA` sets
 ```bash
 pip install pytest
 python -m pytest -q
-python eval/eval_runner.py --k 3 --smoke true   # quick retrieval check, no API key
+python -m eval.eval_runner --k 3 --smoke true   # quick retrieval check, no API key
 ```
 
 CI runs lint, the unit tests and the smoke evaluation on every push.

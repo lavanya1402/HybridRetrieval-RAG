@@ -35,4 +35,4 @@ jobs:
 
       - name: Smoke eval (tiny)
         run: |
-          python eval/eval_runner.py --k 3 --smoke true
+          python -m eval.eval_runner --k 3 --smoke true
