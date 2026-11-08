@@ -93,3 +93,41 @@ This project demonstrates **real enterprise GenAI behavior**, not experimental d
 - Reliable retrieval
 - Evidence-backed answers
 - Production safety
+
+---
+
+## Run locally
+
+```bash
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env               # add your OpenAI API key
+streamlit run app/streamlit_app.py
+```
+
+Upload policy PDFs in the app, build the index, then ask questions. `ALPHA` sets the balance between semantic (FAISS) and keyword (BM25) scores.
+
+## Tests and evaluation
+
+```bash
+pip install pytest
+python -m pytest -q
+python eval/eval_runner.py --k 3 --smoke true   # quick retrieval check, no API key
+```
+
+CI runs lint, the unit tests and the smoke evaluation on every push.
+
+## Project structure
+
+```
+app/                Streamlit interface
+rag_core/           Chunking, BM25 + FAISS hybrid retrieval, reranking, generation (Self-RAG / CRAG flows)
+eval/               Retrieval and answer-quality evaluation
+tests/              Unit tests (chunking, hybrid scoring, metrics)
+```
+
+## License
+
+MIT, see [LICENSE](LICENSE). Built by [Lavanya Srivastava](https://github.com/lavanya1402), Lavanya AI Consultancy.
+

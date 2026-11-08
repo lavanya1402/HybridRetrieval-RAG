@@ -45,7 +45,6 @@ Using directly will help you debug quickly.
     # OCR is optional: only runs if pytesseract is installed
     try:
         import pytesseract
-        from PIL import Image
     except Exception:
         # pytesseract / PIL not installed
         return ""

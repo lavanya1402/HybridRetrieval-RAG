@@ -1,6 +1,5 @@
 # rag_core/retrieval/hybrid.py
-from typing import List, Dict, Optional
-import numpy as np
+from typing import List, Dict
 
 from rag_core.schemas import DocChunk
 

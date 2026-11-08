@@ -10,3 +10,5 @@ indexes/
 app/data/raw_pdfs/
 eval_reports/
 *.pdf
+.ruff_cache/
+.pytest_cache/
